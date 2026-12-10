@@ -206,12 +206,14 @@ async fn serve_socket(stream: TcpStream, sender: mpsc::Sender<Value>, restarts: 
                     let value =
                         crate::utils::b64_json_decode(envelope["data"].as_str().unwrap()).unwrap();
                     sender.send(value.clone()).await.unwrap();
-                    if restarts
+                    // MSRV 1.88 lacks AtomicUsize::try_update.
+                    #[allow(deprecated)]
+                    let should_restart = restarts
                         .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |count| {
                             count.checked_sub(1)
                         })
-                        .is_ok()
-                    {
+                        .is_ok();
+                    if should_restart {
                         socket.send(Message::Text(json!({"type":"jobError","data":crate::utils::b64_json_encode(
                             &json!({"jobID":value["jobID"],"error":1001,"error_message":"Server is restarting"})
                         ).unwrap()}).to_string().into())).await.unwrap();
