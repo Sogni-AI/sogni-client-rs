@@ -70,13 +70,15 @@ async fn login() -> Json<Value> {
 
 async fn me(State(state): State<FixtureState>) -> (StatusCode, Json<Value>) {
     state.me_calls.fetch_add(1, Ordering::SeqCst);
-    if state
+    // MSRV 1.88 lacks AtomicUsize::try_update.
+    #[allow(deprecated)]
+    let should_fail = state
         .me_failures_remaining
         .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |remaining| {
             remaining.checked_sub(1)
         })
-        .is_ok()
-    {
+        .is_ok();
+    if should_fail {
         return (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(json!({"message": "transient account lookup failure"})),

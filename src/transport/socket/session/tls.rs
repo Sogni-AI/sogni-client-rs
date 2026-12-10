@@ -20,7 +20,10 @@ pub(super) fn native_connector() -> Result<Connector> {
 fn verified_config(roots: RootCertStore) -> Result<ClientConfig> {
     // Applications can link ring and aws-lc together. An explicit provider avoids
     // rustls's ambiguous global-provider panic without changing host TLS policy.
-    ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+    // Production keeps ring to avoid requiring aws-lc-sys native builds for consumers.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    ClientConfig::builder_with_provider(Arc::new(provider))
         .with_safe_default_protocol_versions()
         .map_err(|_| Error::Transport("TLS protocol configuration failed".into()))
         .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
