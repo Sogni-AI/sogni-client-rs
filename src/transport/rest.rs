@@ -300,39 +300,17 @@ impl RestClient {
     /// Fetch tool media without forwarding credentials, following redirects or
     /// buffering an unbounded response. Uses the client's configured proxy.
     pub(crate) async fn get_tool_media(&self, url: Url, max_bytes: usize) -> Result<Bytes> {
-        let response = self
-            .media_client_without_redirects(&url)
-            .await?
-            .get(url)
-            .timeout(self.timeout)
-            .send()
-            .await?;
-        if !response.status().is_success() {
-            return Err(Error::Protocol(format!(
-                "tool media download failed (HTTP {})",
-                response.status().as_u16()
-            )));
-        }
-        if response
-            .content_length()
-            .is_some_and(|length| length > max_bytes as u64)
-        {
-            return Err(Error::InvalidInput(
-                "tool media exceeds the size limit".into(),
-            ));
-        }
-        let mut stream = response.bytes_stream();
-        let mut data = Vec::new();
-        while let Some(chunk) = stream.next().await {
-            let chunk = chunk?;
-            if chunk.len() > max_bytes.saturating_sub(data.len()) {
-                return Err(Error::InvalidInput(
-                    "tool media exceeds the size limit".into(),
-                ));
-            }
-            data.extend_from_slice(&chunk);
-        }
-        Ok(Bytes::from(data))
+        let client = self.media_client_without_redirects(&url).await?;
+        read_bounded_media(client, url, self.timeout, max_bytes, "tool media").await
+    }
+
+    /// Fetch vision image media strictly through the pinned public-IP HTTPS
+    /// media policy (no credentials, no redirects, bounded streaming read).
+    pub(crate) async fn get_vision_media(&self, url: Url, max_bytes: usize) -> Result<Bytes> {
+        let client =
+            super::media_policy::vision_client(&url, self.timeout, self.media_proxy.as_ref())
+                .await?;
+        read_bounded_media(client, url, self.timeout, max_bytes, "vision image").await
     }
 
     async fn media_client_without_redirects(&self, url: &Url) -> Result<reqwest::Client> {
@@ -415,6 +393,42 @@ impl RestClient {
         };
         Ok(Box::pin(stream))
     }
+}
+
+pub(crate) async fn read_bounded_media(
+    client: reqwest::Client,
+    url: Url,
+    timeout: Duration,
+    max_bytes: usize,
+    label: &str,
+) -> Result<Bytes> {
+    let response = client.get(url).timeout(timeout).send().await?;
+    if !response.status().is_success() {
+        return Err(Error::Protocol(format!(
+            "{label} download failed (HTTP {})",
+            response.status().as_u16()
+        )));
+    }
+    if response
+        .content_length()
+        .is_some_and(|length| length > max_bytes as u64)
+    {
+        return Err(Error::InvalidInput(format!(
+            "{label} exceeds the size limit"
+        )));
+    }
+    let mut stream = response.bytes_stream();
+    let mut data = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk?;
+        if chunk.len() > max_bytes.saturating_sub(data.len()) {
+            return Err(Error::InvalidInput(format!(
+                "{label} exceeds the size limit"
+            )));
+        }
+        data.extend_from_slice(&chunk);
+    }
+    Ok(Bytes::from(data))
 }
 
 fn non_json_error_message(status: StatusCode, text: &str) -> String {
