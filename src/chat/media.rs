@@ -95,7 +95,7 @@ fn validate_data_uri(source: &str) -> Result<String> {
     if cleaned.len() % 4 == 1 {
         return Err(Error::InvalidInput("invalid base64 vision image".into()));
     }
-    while !cleaned.len().is_multiple_of(4) {
+    while cleaned.len() % 4 != 0 {
         cleaned.push('=');
     }
     let decoded = STANDARD
@@ -201,7 +201,10 @@ mod tests {
         assert_eq!(inline_image(&rest, &jpg_uri).await.unwrap(), jpg_uri);
 
         // Non-image payload claiming image/png must be rejected.
-        let fake_png = format!("data:image/png;base64,{}", STANDARD.encode(b"SOGNI_API_KEY=1"));
+        let fake_png = format!(
+            "data:image/png;base64,{}",
+            STANDARD.encode(b"SOGNI_API_KEY=1")
+        );
         assert!(matches!(
             inline_image(&rest, &fake_png).await,
             Err(Error::InvalidInput(_))

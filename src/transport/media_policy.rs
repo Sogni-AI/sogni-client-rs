@@ -103,9 +103,7 @@ fn safe_vision_host(url: &Url) -> Result<&str> {
     let host = url.host_str().ok_or_else(invalid)?;
     let is_s3 = host.ends_with(".amazonaws.com") && {
         let prefix = host.trim_end_matches(".amazonaws.com");
-        prefix.ends_with(".s3")
-            || prefix.starts_with("s3.")
-            || prefix.contains(".s3.")
+        prefix.ends_with(".s3") || prefix.starts_with("s3.") || prefix.contains(".s3.")
     };
     let allowed = host == "sogni.ai"
         || host.ends_with(".sogni.ai")

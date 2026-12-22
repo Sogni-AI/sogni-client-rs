@@ -14,9 +14,9 @@ use crate::Result;
 
 pub use api::ApiClient;
 pub(crate) use cookies::ClearableCookieStore;
-pub use rest::{RestClient, SseEvent, SseStream};
 #[cfg(test)]
 pub(crate) use rest::read_bounded_media;
+pub use rest::{RestClient, SseEvent, SseStream};
 
 #[derive(Clone)]
 pub(crate) struct HttpClients {
