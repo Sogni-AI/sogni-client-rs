@@ -17,6 +17,7 @@ pub(super) fn native_connector() -> Result<Connector> {
     Ok(Connector::Rustls(Arc::new(verified_config(roots)?)))
 }
 
+#[allow(deprecated)]
 fn verified_config(roots: RootCertStore) -> Result<ClientConfig> {
     // Applications can link ring and aws-lc together. An explicit provider avoids
     // rustls's ambiguous global-provider panic without changing host TLS policy.

@@ -95,7 +95,7 @@ fn validate_data_uri(source: &str) -> Result<String> {
     if cleaned.len() % 4 == 1 {
         return Err(Error::InvalidInput("invalid base64 vision image".into()));
     }
-    while cleaned.len() % 4 != 0 {
+    while !cleaned.len().is_multiple_of(4) {
         cleaned.push('=');
     }
     let decoded = STANDARD

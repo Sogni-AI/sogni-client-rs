@@ -206,6 +206,7 @@ async fn serve_socket(stream: TcpStream, sender: mpsc::Sender<Value>, restarts: 
                     let value =
                         crate::utils::b64_json_decode(envelope["data"].as_str().unwrap()).unwrap();
                     sender.send(value.clone()).await.unwrap();
+                    #[allow(deprecated)]
                     if restarts
                         .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |count| {
                             count.checked_sub(1)
