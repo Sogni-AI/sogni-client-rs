@@ -16,6 +16,23 @@ pub(super) async fn client(
     proxy: Option<&SocksProxy>,
 ) -> Result<reqwest::Client> {
     let host = safe_host(url)?;
+    resolve_and_pin(host, timeout, proxy).await
+}
+
+pub(super) async fn vision_client(
+    url: &Url,
+    timeout: Duration,
+    proxy: Option<&SocksProxy>,
+) -> Result<reqwest::Client> {
+    let host = safe_vision_host(url)?;
+    resolve_and_pin(host, timeout, proxy).await
+}
+
+async fn resolve_and_pin(
+    host: &str,
+    timeout: Duration,
+    proxy: Option<&SocksProxy>,
+) -> Result<reqwest::Client> {
     if timeout.is_zero() {
         return Err(invalid());
     }
@@ -69,6 +86,31 @@ fn safe_host(url: &Url) -> Result<&str> {
     let allowed = ["sogni.ai", "sogni.io", "amazonaws.com"]
         .iter()
         .any(|suffix| host == *suffix || host.ends_with(&format!(".{suffix}")));
+    if !allowed
+        || url.scheme() != "https"
+        || url.port_or_known_default() != Some(443)
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(invalid());
+    }
+
+    Ok(host)
+}
+
+fn safe_vision_host(url: &Url) -> Result<&str> {
+    let host = url.host_str().ok_or_else(invalid)?;
+    let is_s3 = host.ends_with(".amazonaws.com") && {
+        let prefix = host.trim_end_matches(".amazonaws.com");
+        prefix.ends_with(".s3") || prefix.starts_with("s3.") || prefix.contains(".s3.")
+    };
+    let allowed = host == "sogni.ai"
+        || host.ends_with(".sogni.ai")
+        || host == "sogni.io"
+        || host.ends_with(".sogni.io")
+        || host.ends_with(".cloudfront.net")
+        || is_s3;
     if !allowed
         || url.scheme() != "https"
         || url.port_or_known_default() != Some(443)

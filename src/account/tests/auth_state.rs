@@ -70,6 +70,7 @@ async fn login() -> Json<Value> {
 
 async fn me(State(state): State<FixtureState>) -> (StatusCode, Json<Value>) {
     state.me_calls.fetch_add(1, Ordering::SeqCst);
+    #[allow(deprecated)]
     if state
         .me_failures_remaining
         .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |remaining| {

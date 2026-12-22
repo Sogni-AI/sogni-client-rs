@@ -33,6 +33,35 @@ fn strict_media_requires_known_https_origin_without_credentials() -> TestResult 
 }
 
 #[test]
+fn vision_media_host_policy_allows_sogni_s3_cloudfront_and_rejects_untrusted() -> TestResult {
+    for value in [
+        "https://cdn.sogni.ai/image.png",
+        "https://media.sogni.io/image.jpg",
+        "https://d1234.cloudfront.net/image.png",
+        "https://bucket.s3.amazonaws.com/image.png",
+        "https://bucket.s3.us-west-2.amazonaws.com/image.png",
+        "https://s3.us-east-1.amazonaws.com/bucket/image.png",
+    ] {
+        assert!(safe_vision_host(&Url::parse(value)?).is_ok(), "{value}");
+    }
+    for value in [
+        "http://cdn.sogni.ai/image.png",
+        "https://cdn.sogni.ai:444/image.png",
+        "https://user:pass@cdn.sogni.ai/image.png",
+        "https://cdn.sogni.ai/image.png#frag",
+        "https://evil.example/image.png",
+        "https://sogni.ai.evil.test/image.png",
+        "https://127.0.0.1/image.png",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://cloudfront.net/image.png",
+        "https://ec2.amazonaws.com/image.png",
+    ] {
+        assert!(safe_vision_host(&Url::parse(value)?).is_err(), "{value}");
+    }
+    Ok(())
+}
+
+#[test]
 fn strict_media_rejects_private_mixed_and_unbounded_dns_answers() -> TestResult {
     let public = "8.8.8.8:443".parse()?;
     validate_addresses(&[public, "[2606:4700:4700::1111]:443".parse()?])?;

@@ -14,6 +14,8 @@ use crate::Result;
 
 pub use api::ApiClient;
 pub(crate) use cookies::ClearableCookieStore;
+#[cfg(test)]
+pub(crate) use rest::read_bounded_media;
 pub use rest::{RestClient, SseEvent, SseStream};
 
 #[derive(Clone)]

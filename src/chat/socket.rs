@@ -67,7 +67,7 @@ impl ChatApi {
             .get("messages")
             .and_then(Value::as_array)
             .ok_or_else(|| Error::InvalidInput("messages must be an array".into()))?;
-        let messages = normalize_vision_messages(messages).await?;
+        let messages = normalize_vision_messages(&self.inner.client.rest, messages).await?;
         let job_id = new_id();
         let app_source = params
             .get("appSource")
@@ -157,7 +157,7 @@ impl ChatApi {
             .get("messages")
             .and_then(Value::as_array)
             .ok_or_else(|| Error::InvalidInput("messages must be an array".into()))?;
-        let mut messages = normalize_vision_messages(messages).await?;
+        let mut messages = normalize_vision_messages(&self.inner.client.rest, messages).await?;
         redact_inline_images(&mut messages);
         let serialized = serde_json::to_string(&messages)?;
         let javascript_length = serialized.encode_utf16().count();

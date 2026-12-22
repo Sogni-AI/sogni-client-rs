@@ -23,7 +23,7 @@ impl ChatApi {
             .get("messages")
             .and_then(Value::as_array)
             .ok_or_else(|| Error::InvalidInput("messages must be an array".into()))?;
-        let messages = normalize_vision_messages(messages).await?;
+        let messages = normalize_vision_messages(&self.inner.client.rest, messages).await?;
         let app_source = alias(params, "appSource", "app_source")
             .and_then(Value::as_str)
             .or_else(|| self.inner.client.app_source());
