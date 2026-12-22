@@ -1,0 +1,9 @@
+[advisories]
+ignore = [
+  # Transitive via ethers-core/ethers-signers 2.0.14 -> k256 0.13.4 -> elliptic-curve 0.13.8 -> crypto-bigint 0.5.5.
+  # No ethers 2.x release supports crypto-bigint >=0.7.6; tracked for the ethers -> alloy migration.
+  "RUSTSEC-2026-0387",
+  # chrono 0.4.46 unmaintained notice (direct + transitive via ethers-core 2.0.14);
+  # tracked for the chrono -> jiff/time and ethers -> alloy migration.
+  "RUSTSEC-2026-0543",
+]
